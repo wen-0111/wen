@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>我们的友谊时光</title>
+    <!-- 站点图标（纯内联 SVG，无需额外请求） -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✨</text></svg>" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(145deg, #0b0e1a 0%, #1a1f33 50%, #0b0e1a 100%);
+            font-family: 'Segoe UI', 'PingFang SC', Roboto, system-ui, -apple-system, sans-serif;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* ===== 星空粒子背景 ===== */
+        .stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+        .star {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: rgba(255, 215, 150, 0.7);
+            border-radius: 50%;
+            animation: twinkle var(--dur) ease-in-out infinite alternate;
+        }
+        @keyframes twinkle {
+            0% { opacity: 0.15; transform: scale(0.8); }
+            100% { opacity: 1; transform: scale(1.2); }
+        }
+
+        /* ===== 主卡片 ===== */
+        .card {
+            position: relative;
+            z-index: 1;
+            max-width: 780px;
+            width: 100%;
+            background: rgba(22, 28, 51, 0.75);
+            backdrop-filter: blur(24px) saturate(1.2);
+            -webkit-backdrop-filter: blur(24px) saturate(1.2);
+            border-radius: 56px;
+            padding: 44px 38px 46px;
+            box-shadow:
+                0 30px 80px rgba(0, 0, 0, 0.7),
+                inset 0 1px 0 rgba(255, 255, 255, 0.06),
+                0 0 120px rgba(88, 130, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            transition: all 0.3s ease;
+        }
+
+        /* ===== 顶部徽章 ===== */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255, 200, 120, 0.10);
+            border: 1px solid rgba(255, 210, 140, 0.15);
+            border-radius: 60px;
+            padding: 8px 20px;
+            margin-bottom: 26px;
+            color: #fadc9f;
+            font-size: 14px;
+            letter-spacing: 0.3px;
+            font-weight: 400;
+            backdrop-filter: blur(4px);
+        }
+        .badge .dot {
+            width: 8px;
+            height: 8px;
+            background: rgba(255, 210, 140, 0.6);
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        /* ===== 副标题 ===== */
+        .subtitle {
+            font-size: 16px;
+            color: rgba(255, 235, 205, 0.55);
+            font-weight: 300;
+            margin-bottom: 34px;
+            letter-spacing: 0.2px;
+        }
+        .subtitle strong {
+            color: rgba(255, 225, 175, 0.85);
+            font-weight: 500;
+        }
+
+        /* ===== 时间网格 ===== */
+        .time-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 30px;
+        }
+        .time-block {
+            position: relative;
+            background: rgba(11, 15, 31, 0.55);
+            backdrop-filter: blur(6px);
+            border-radius: 28px;
+            padding: 18px 8px 16px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        .time-block:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+        }
+        .time-block .number {
+            position: relative;
+            display: inline-block;
+            font-size: clamp(38px, 7vw, 62px);
+            font-weight: 700;
+            color: #fff;
+            line-height: 1;
+            letter-spacing: 2px;
+            font-variant-numeric: tabular-nums;
+            text-shadow: 0 0 40px rgba(160, 190, 255, 0.07);
+            transition: transform 0.7s cubic-bezier(.22,.68,.36,1), text-shadow 0.7s ease, color 0.7s ease;
+        }
+        /* —— 特效 1：数字轻颤辉光（暖金 → 冰蓝，0.7s 回落） —— */
+        .time-block .number.shimmer {
+            animation: numQuiver 0.7s cubic-bezier(.22,.68,.36,1);
+            color: #fff6e6;
+            text-shadow:
+                0 0 6px rgba(255, 219, 181, 0.85),
+                0 0 22px rgba(255, 190, 130, 0.55),
+                0 0 44px rgba(150, 190, 255, 0.45),
+                0 0 70px rgba(120, 160, 255, 0.25);
+        }
+        @keyframes numQuiver {
+            0%   { transform: scale(1)    translateY(0); }
+            18%  { transform: scale(1.16) translateY(-2px) rotate(-1.2deg); }
+            38%  { transform: scale(1.09) translateY(1px)  rotate(0.9deg); }
+            58%  { transform: scale(1.04) translateY(-1px) rotate(-0.4deg); }
+            100% { transform: scale(1)    translateY(0)    rotate(0); }
+        }
+        .time-block .label {
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: rgba(220, 210, 195, 0.5);
+            font-weight: 400;
+            margin-top: 8px;
+            display: block;
+        }
+
+        /* ===== 秒数高亮行 ===== */
+        .seconds-row {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: baseline;
+            gap: 12px;
+            margin-bottom: 22px;
+            padding: 10px 0 6px;
+            border-top: 1px solid rgba(255, 255, 255, 0.04);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+        }
+        .seconds-row .sec-number {
+            position: relative;
+            display: inline-block;
+            font-size: 40px;
+            font-weight: 650;
+            background: linear-gradient(135deg, #ffdbb5, #ffb882);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 1px;
+            min-width: 86px;
+            text-align: center;
+            transition: transform 0.7s cubic-bezier(.22,.68,.36,1), filter 0.7s ease;
+        }
+        .seconds-row .sec-number.shimmer {
+            animation: numQuiver 0.7s cubic-bezier(.22,.68,.36,1);
+            filter: drop-shadow(0 0 14px rgba(255, 200, 140, 0.75))
+                    drop-shadow(0 0 26px rgba(140, 180, 255, 0.45));
+        }
+        .seconds-row .sec-label {
+            font-size: 16px;
+            color: rgba(240, 225, 200, 0.45);
+            font-weight: 350;
+            letter-spacing: 1px;
+        }
+
+        /* —— 特效 2：光晕涟漪 —— */
+        .ripple {
+            position: absolute;
+            border-radius: 50%;
+            pointer-events: none;
+            border: 1.5px solid rgba(255, 214, 156, 0.75);
+            box-shadow:
+                0 0 18px rgba(255, 200, 130, 0.45),
+                inset 0 0 18px rgba(160, 195, 255, 0.25);
+            transform: translate(-50%, -50%) scale(0.2);
+            animation: rippleOut 0.9s ease-out forwards;
+            z-index: 6;
+        }
+        .ripple::after {
+            content: '';
+            position: absolute;
+            inset: 3px;
+            border-radius: 50%;
+            border: 1px solid rgba(160, 195, 255, 0.45);
+        }
+        @keyframes rippleOut {
+            0%   { opacity: 0.85; transform: translate(-50%, -50%) scale(0.2); }
+            70%  { opacity: 0.35; }
+            100% { opacity: 0;    transform: translate(-50%, -50%) scale(2.6); }
+        }
+
+        /* —— 特效 3：星屑迸发（带拖影后淡出） —— */
+        .spark {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 7;
+            transform: translate(-50%, -50%);
+        }
+        @keyframes sparkFly {
+            0%   { opacity: 1; transform: translate(-50%, -50%) scale(1.2)   rotate(0deg); }
+            70%  { opacity: 0.85; }
+            100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.2) rotate(180deg); }
+        }
+
+        /* —— 特效 4：祝福小字缓缓上升消散 —— */
+        .bless {
+            position: absolute;
+            left: 50%;
+            top: 0;
+            transform: translate(-50%, 0);
+            pointer-events: none;
+            z-index: 8;
+            font-size: 13px;
+            letter-spacing: 2px;
+            white-space: nowrap;
+            background: linear-gradient(135deg, #ffe7c2, #ffcf9a 45%, #b9c9ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            filter: drop-shadow(0 0 10px rgba(255, 205, 150, 0.45));
+            animation: blessRise 1.5s ease-out forwards;
+        }
+        @keyframes blessRise {
+            0%   { opacity: 0; transform: translate(-50%, 6px)   scale(0.92); }
+            22%  { opacity: 1; transform: translate(-50%, -4px)  scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -42px) scale(1.02); }
+        }
+
+        /* ===== 生日倒计时 ===== */
+        .birthday-section {
+            margin-top: 30px;
+            padding-top: 26px;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .birthday-title {
+            font-size: 14px;
+            letter-spacing: 1px;
+            color: rgba(255, 210, 150, 0.7);
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .birthday-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 14px;
+        }
+        .birthday-card {
+            position: relative;
+            background: rgba(11, 15, 31, 0.5);
+            border-radius: 22px;
+            padding: 18px 16px;
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            overflow: hidden;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .birthday-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+        }
+        .birthday-card::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+        }
+        .birthday-card.mine::before { background: linear-gradient(180deg, #ffd59e, #ff9d6b); }
+        .birthday-card.hers::before { background: linear-gradient(180deg, #a9c0ff, #7f8dff); }
+        .birthday-card .who {
+            font-size: 13px;
+            color: rgba(230, 218, 198, 0.55);
+            letter-spacing: 0.5px;
+            margin-bottom: 10px;
+        }
+        .birthday-card .countdown {
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+        }
+        .birthday-card .cd-num {
+            font-size: clamp(34px, 6vw, 48px);
+            font-weight: 700;
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
+        }
+        .birthday-card.mine .cd-num {
+            background: linear-gradient(135deg, #ffdbb5, #ff9d6b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .birthday-card.hers .cd-num {
+            background: linear-gradient(135deg, #c3d2ff, #8b9bff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .birthday-card .cd-unit {
+            font-size: 15px;
+            color: rgba(240, 225, 200, 0.5);
+        }
+        .birthday-card .cd-date {
+            margin-top: 10px;
+            font-size: 12px;
+            color: rgba(230, 218, 198, 0.4);
+            letter-spacing: 0.2px;
+        }
+        .birthday-card .cd-today {
+            margin-top: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #ffe0a8;
+            letter-spacing: 1px;
+        }
+        /* 猪贝农历生日小倒计时（副） */
+        .birthday-card .cd-lunar-mini {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px dashed rgba(169, 192, 255, 0.18);
+            font-size: 11px;
+            color: rgba(220, 225, 245, 0.55);
+            letter-spacing: 0.2px;
+        }
+        .birthday-card .cd-lunar-mini .mini-tag {
+            padding: 1px 6px;
+            border-radius: 8px;
+            font-size: 10px;
+            background: rgba(169, 192, 255, 0.14);
+            color: rgba(190, 205, 255, 0.8);
+            border: 1px solid rgba(169, 192, 255, 0.2);
+        }
+        .birthday-card .cd-lunar-mini .mini-label {
+            color: rgba(220, 225, 245, 0.45);
+        }
+        .birthday-card .cd-lunar-mini .mini-date {
+            color: rgba(220, 225, 245, 0.5);
+            font-variant-numeric: tabular-nums;
+        }
+        .birthday-card .cd-lunar-mini .mini-days {
+            margin-left: auto;
+            font-weight: 600;
+            color: rgba(200, 215, 255, 0.85);
+            font-variant-numeric: tabular-nums;
+        }
+        .birthday-card .cd-lunar-mini .mini-days span {
+            font-size: 14px;
+        }
+
+        /* 点击生日卡片迸出的天数漂浮特效 */
+        .birthday-card { cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; }
+        .bd-pop {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 8;
+            font-size: 40px;
+            font-weight: 700;
+            line-height: 1;
+            letter-spacing: 1px;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+            animation: bdPopRise 1.4s ease-out forwards;
+        }
+        .birthday-card.mine .bd-pop {
+            background: linear-gradient(135deg, #ffdbb5, #ff9d6b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            filter: drop-shadow(0 0 14px rgba(255, 190, 130, 0.6));
+        }
+        .birthday-card.hers .bd-pop {
+            background: linear-gradient(135deg, #c3d2ff, #8b9bff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            filter: drop-shadow(0 0 14px rgba(150, 175, 255, 0.6));
+        }
+        @keyframes bdPopRise {
+            0%   { opacity: 0; transform: translate(-50%, -30%) scale(0.6); }
+            25%  { opacity: 1; transform: translate(-50%, -55%) scale(1.1); }
+            45%  { opacity: 1; transform: translate(-50%, -62%) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -120%) scale(1.05); }
+        }
+
+        /* ===== 底部信息 ===== */
+        .footer-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px 20px;
+            margin-top: 24px;
+        }
+        .start-date {
+            color: rgba(230, 218, 198, 0.4);
+            font-size: 14px;
+            font-weight: 300;
+            letter-spacing: 0.3px;
+        }
+        .start-date strong {
+            color: rgba(245, 228, 200, 0.65);
+            font-weight: 450;
+        }
+        .total-days {
+            font-size: 15px;
+            color: rgba(250, 235, 210, 0.5);
+            background: rgba(255, 255, 255, 0.02);
+            padding: 6px 18px;
+            border-radius: 40px;
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(4px);
+        }
+        .total-days strong {
+            color: #fadcaf;
+            font-weight: 550;
+        }
+
+        /* ===== 响应式 ===== */
+        @media (max-width: 640px) {
+            .card { padding: 28px 18px 32px; border-radius: 40px; }
+            .time-grid { gap: 10px; }
+            .time-block { padding: 14px 4px 12px; border-radius: 20px; }
+            .time-block .number { font-size: 30px; }
+            .seconds-row .sec-number { font-size: 30px; min-width: 68px; }
+            .birthday-grid { gap: 10px; }
+            .birthday-card { padding: 14px 12px; }
+            .footer-info { flex-direction: column; align-items: flex-start; }
+        }
+        @media (max-width: 420px) {
+            .time-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+            .time-block .number { font-size: 34px; }
+            .badge { font-size: 12px; padding: 6px 14px; }
+            .birthday-grid { grid-template-columns: 1fr; }
+        }
+
+        /* ===== 尊重减弱动画偏好 ===== */
+        @media (prefers-reduced-motion: reduce) {
+            .time-block .number.shimmer,
+            .seconds-row .sec-number.shimmer { animation: none; }
+            .ripple, .spark, .bless, .bd-pop { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="stars" id="stars"></div>
+
+    <div class="card">
+
+        <!-- 徽章（去掉爱心，改用小圆点） -->
+        <div class="badge">
+            <span class="dot"></span>
+            与岑猪妞 · 相识纪念
+        </div>
+
+        <p class="subtitle">
+            始于 <strong id="subtitleStart">2026 年 5 月 12 日 · 18:00</strong>
+        </p>
+
+        <div class="time-grid">
+            <div class="time-block" data-bless="天天开心">
+                <div class="number" id="days">00</div>
+                <span class="label">天</span>
+            </div>
+            <div class="time-block" data-bless="时时欢喜">
+                <div class="number" id="hours">00</div>
+                <span class="label">时</span>
+            </div>
+            <div class="time-block" data-bless="分分如意">
+                <div class="number" id="minutes">00</div>
+                <span class="label">分</span>
+            </div>
+            <div class="time-block" data-bless="秒秒有你">
+                <div class="number" id="seconds">00</div>
+                <span class="label">秒</span>
+            </div>
+        </div>
+
+        <div class="seconds-row" id="secondsRow">
+            <span class="sec-number" id="totalSeconds">0</span>
+            <span class="sec-label">总秒数</span>
+        </div>
+
+        <!-- ===== 双方生日倒计时（每年自动换算） ===== -->
+        <div class="birthday-section">
+            <div class="birthday-title">🎂 生日倒计时</div>
+            <div class="birthday-grid">
+                <div class="birthday-card mine">
+                    <div class="who">🎈 狗贝</div>
+                    <div class="countdown">
+                        <span class="cd-num" id="myBdDays">--</span>
+                        <span class="cd-unit">天</span>
+                    </div>
+                    <div class="cd-date" id="myBdDate">换算中…</div>
+                    <div class="cd-today" id="myBdToday"></div>
+                </div>
+                <div class="birthday-card hers">
+                    <div class="who">🎀 猪贝</div>
+                    <div class="countdown">
+                        <span class="cd-num" id="herBdDays">--</span>
+                        <span class="cd-unit">天</span>
+                    </div>
+                    <div class="cd-date" id="herBdDate">换算中…</div>
+                    <div class="cd-today" id="herBdToday"></div>
+                    <!-- 农历生日小倒计时（副） -->
+                    <div class="cd-lunar-mini" id="herLunarMini">
+                        <span class="mini-tag">农历</span>
+                        <span class="mini-label">冬月十一</span>
+                        <span class="mini-date" id="herLunarDate"></span>
+                        <span class="mini-days"><span id="herLunarDays">--</span> 天</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer-info">
+            <div class="start-date">
+                📅 <strong id="footerDate">2026.05.12 18:00</strong> — 至今
+            </div>
+            <div class="total-days">
+                🕯️ 已累计 <strong id="totalDaysDisplay">0</strong> 天
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+    (function () {
+        "use strict";
+
+        /* ============================================================
+           1. 配置区：改名字 / 日期 / 生日，只需动这里
+           ============================================================ */
+        var CONFIG = {
+            // 相识时间（月份用 1-12 的常规写法）
+            start: { year: 2026, month: 5, day: 12, hour: 18, minute: 0 },
+
+            // 农历换算库（动态加载，不阻塞首屏渲染）
+            lunarLib: 'https://cdn.jsdelivr.net/npm/lunar-javascript@1.7.1/lunar.min.js',
+
+            // 我（狗贝）：农历生日 腊月初四
+            mine: { who: '🎈 狗贝', type: 'lunar', month: 12, day: 4, label: '腊月初四' },
+
+            // 她（猪贝）：公历生日 12 月 30 日；附赠农历 冬月十一 小倒计时
+            hers: {
+                who: '🎀 猪贝', type: 'solar', month: 12, day: 30, label: '12 月 30 日',
+                lunar: { month: 11, day: 11, label: '冬月十一' }
+            }
+        };
+
+        /* ============================================================
+           2. 工具函数
+           ============================================================ */
+        function pad(num, size) {
+            return String(num).padStart(size, '0');
+        }
+
+        // 快捷 DOM 查询
+        function $(id) {
+            return document.getElementById(id);
+        }
+
+        function startOfToday() {
+            var d = new Date();
+            d.setHours(0, 0, 0, 0);
+            return d;
+        }
+
+        // 两日期相差天数（a、b 均应为 0 点整，避免浮点误差）
+        function daysBetween(a, b) {
+            return Math.round((b - a) / 86400000);
+        }
+
+        /* ============================================================
+           3. DOM 引用缓存（避免每次刷新重复查询）
+           ============================================================ */
+        var el = {
+            days: $('days'), hours: $('hours'), minutes: $('minutes'), seconds: $('seconds'),
+            totalSeconds: $('totalSeconds'), totalDays: $('totalDaysDisplay'),
+            myBdDays: $('myBdDays'), myBdDate: $('myBdDate'), myBdToday: $('myBdToday'),
+            herBdDays: $('herBdDays'), herBdDate: $('herBdDate'), herBdToday: $('herBdToday'),
+            herLunarDays: $('herLunarDays'), herLunarDate: $('herLunarDate')
+        };
+
+        /* ============================================================
+           4. 主倒计时：对齐到整秒刷新，避免 setInterval 累计漂移
+           ============================================================ */
+        var startDate = new Date(
+            CONFIG.start.year, CONFIG.start.month - 1, CONFIG.start.day,
+            CONFIG.start.hour, CONFIG.start.minute, 0
+        );
+
+        // 缓存上次的“天/时/分”，没变化就不写 DOM（每秒只有秒与总秒数必变）
+        var prev = { days: '', hours: '', minutes: '' };
+
+        function updateTimer() {
+            var now = new Date();
+            var diffMs = now.getTime() - startDate.getTime();
+
+            if (diffMs < 0) {
+                el.days.textContent = '00';
+                el.hours.textContent = '00';
+                el.minutes.textContent = '00';
+                el.seconds.textContent = '00';
+                el.totalSeconds.textContent = '0';
+                el.totalDays.textContent = '0';
+                return;
+            }
+
+            var totalSec = Math.floor(diffMs / 1000);
+            var days = Math.floor(totalSec / 86400);
+            var remDays = totalSec % 86400;
+            var hours = Math.floor(remDays / 3600);
+            var remHours = remDays % 3600;
+            var minutes = Math.floor(remHours / 60);
+            var seconds = remHours % 60;
+
+            var d = pad(days, 2), h = pad(hours, 2), m = pad(minutes, 2);
+            if (prev.days !== d)    { el.days.textContent = d;    prev.days = d; }
+            if (prev.hours !== h)   { el.hours.textContent = h;   prev.hours = h; }
+            if (prev.minutes !== m) { el.minutes.textContent = m; prev.minutes = m; }
+
+            el.seconds.textContent = pad(seconds, 2);
+            el.totalSeconds.textContent = totalSec.toLocaleString('zh-CN');
+            el.totalDays.textContent = (diffMs / 86400000).toFixed(2);
+        }
+
+        // 用递归 setTimeout 精确对齐到下一秒整点
+        function scheduleTick() {
+            setTimeout(function () {
+                updateTimer();
+                scheduleTick();
+            }, 1000 - (Date.now() % 1000));
+        }
+
+        /* ============================================================
+           5. 顶部 / 底部日期文案：与 CONFIG 保持单一数据源
+           ============================================================ */
+        function renderStaticTexts() {
+            var s = CONFIG.start;
+            var cn = s.year + ' 年 ' + s.month + ' 月 ' + s.day + ' 日 · ' + pad(s.hour, 2) + ':' + pad(s.minute, 2);
+            var short = s.year + '.' + pad(s.month, 2) + '.' + pad(s.day, 2) + ' ' + pad(s.hour, 2) + ':' + pad(s.minute, 2);
+            $('subtitleStart').textContent = cn;
+            $('footerDate').textContent = short;
+        }
+
+        /* ============================================================
+           6. 生日倒计时：农历 ↔ 公历 自动换算
+           ============================================================ */
+        // 农历生日「下一次」对应的公历日期（今年没过取今年，过了取明年）
+        function nextSolarOfLunar(month, day) {
+            var today = startOfToday();
+            var thisYear = today.getFullYear();
+            var best = null;
+            // 春节前后农历年与公历年错位，前后各试一年，取第一个 >= 今天
+            for (var ly = thisYear - 1; ly <= thisYear + 1; ly++) {
+                try {
+                    var solar = Lunar.fromYmd(ly, month, day).getSolar();
+                    var d = new Date(solar.getYear(), solar.getMonth() - 1, solar.getDay());
+                    if (d >= today && (!best || d < best)) best = d;
+                } catch (e) { /* 该农历年无此日期则忽略 */ }
+            }
+            return best;
+        }
+
+        // 公历生日「下一次」的日期
+        function nextFixedSolar(month, day) {
+            var today = startOfToday();
+            var y = today.getFullYear();
+            var d = new Date(y, month - 1, day);
+            return d >= today ? d : new Date(y + 1, month - 1, day);
+        }
+
+        // 渲染单张生日卡
+        function renderBirthday(numEl, dateEl, todayEl, target, label, thisYear, isSolar) {
+            if (!target) return;
+            var diff = daysBetween(startOfToday(), target);
+            numEl.textContent = String(diff);
+            todayEl.textContent = diff === 0 ? '🎉 就是今天，生日快乐！' : '';
+
+            var y = target.getFullYear();
+            var dateStr = y + '.' + pad(target.getMonth() + 1, 2) + '.' + pad(target.getDate(), 2);
+            var yearWord = y === thisYear ? '今年' : (y === thisYear + 1 ? '明年' : y + '年');
+            dateEl.textContent = isSolar
+                ? yearWord + '公历 ' + dateStr + '（公历 ' + label + '）'
+                : yearWord + '对应公历 ' + dateStr + '（农历' + label + '）';
+        }
+
+        function updateBirthdays() {
+            // 农历库尚未就绪时显示占位，加载完成后会再次调用本函数
+            if (typeof Lunar === 'undefined') {
+                return;
+            }
+            var today = startOfToday();
+            var thisYear = today.getFullYear();
+
+            // 我：农历生日
+            renderBirthday(el.myBdDays, el.myBdDate, el.myBdToday,
+                nextSolarOfLunar(CONFIG.mine.month, CONFIG.mine.day),
+                CONFIG.mine.label, thisYear, false);
+
+            // 她：公历生日
+            renderBirthday(el.herBdDays, el.herBdDate, el.herBdToday,
+                nextFixedSolar(CONFIG.hers.month, CONFIG.hers.day),
+                CONFIG.hers.label, thisYear, true);
+
+            // 她：农历小倒计时（附赠）
+            var lunarTarget = nextSolarOfLunar(CONFIG.hers.lunar.month, CONFIG.hers.lunar.day);
+            if (lunarTarget) {
+                el.herLunarDays.textContent = String(daysBetween(today, lunarTarget));
+                el.herLunarDate.textContent = '→ ' + lunarTarget.getFullYear() + '.' +
+                    pad(lunarTarget.getMonth() + 1, 2) + '.' + pad(lunarTarget.getDate(), 2);
+            }
+        }
+
+        // 跨零点自动刷新（对齐到每日 00:00:02）
+        function scheduleMidnightRefresh() {
+            var now = new Date();
+            var midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 2);
+            setTimeout(function () {
+                updateBirthdays();
+                scheduleMidnightRefresh();
+            }, midnight.getTime() - now.getTime());
+        }
+
+        /* ============================================================
+           7. 星空背景：DocumentFragment 一次性插入，减少重排
+           ============================================================ */
+        (function createStars() {
+            var container = $('stars');
+            var frag = document.createDocumentFragment();
+            for (var i = 0; i < 165; i++) {
+                var star = document.createElement('div');
+                star.className = 'star';
+                star.style.left = (Math.random() * 100) + '%';
+                star.style.top = (Math.random() * 100) + '%';
+                var size = 1 + Math.random() * 2.2;
+                star.style.width = size + 'px';
+                star.style.height = size + 'px';
+                star.style.setProperty('--dur', (2 + Math.random() * 4) + 's');
+                star.style.animationDelay = (Math.random() * 3) + 's';
+                star.style.opacity = 0.2 + Math.random() * 0.6;
+                frag.appendChild(star);
+            }
+            container.appendChild(frag);
+        })();
+
+        /* ============================================================
+           8. 点击特效：轻颤辉光 + 光晕涟漪 + 星屑 + 祝福小字
+           ============================================================ */
+        var reduceMotion = window.matchMedia &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        function shimmerNumber(el) {
+            if (!el) return;
+            el.classList.remove('shimmer');
+            void el.offsetWidth; // 强制重排，保证连续点击重新触发动画
+            el.classList.add('shimmer');
+        }
+
+        function spawnRipple(host, origin) {
+            var r = document.createElement('div');
+            r.className = 'ripple';
+            var size = Math.max(host.offsetWidth, host.offsetHeight) * 0.55;
+            r.style.width = size + 'px';
+            r.style.height = size + 'px';
+            r.style.left = origin.x + 'px';
+            r.style.top = origin.y + 'px';
+            host.appendChild(r);
+            setTimeout(function () { r.remove(); }, 1000);
+        }
+
+        function spawnSparks(host, origin) {
+            var count = 9 + Math.floor(Math.random() * 4); // 9~12
+            var gold = ['#ffdbb5', '#ffc98f', '#ffb882', '#ffe9c9'];
+            var ice = ['#a9c0ff', '#8b9bff', '#c3d2ff'];
+            for (var i = 0; i < count; i++) {
+                var s = document.createElement('div');
+                s.className = 'spark';
+                var angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
+                var dist = 42 + Math.random() * 46;
+                var isIce = Math.random() < 0.32;
+                var color = isIce ? ice[Math.floor(Math.random() * ice.length)]
+                                  : gold[Math.floor(Math.random() * gold.length)];
+                var size = 2 + Math.random() * 2.6;
+                s.style.width = size + 'px';
+                s.style.height = size + 'px';
+                s.style.left = origin.x + 'px';
+                s.style.top = origin.y + 'px';
+                s.style.background = color;
+                s.style.boxShadow =
+                    '0 0 6px ' + color + ', 0 0 14px ' + color + ',' +
+                    (isIce ? '0 0 22px rgba(140,175,255,.45)' : '0 0 22px rgba(255,190,130,.45)');
+                s.style.setProperty('--dx', (Math.cos(angle) * dist) + 'px');
+                s.style.setProperty('--dy', (Math.sin(angle) * dist) + 'px');
+                s.style.animation = 'sparkFly ' + (0.75 + Math.random() * 0.35).toFixed(2) + 's ease-out forwards';
+
+                // 拖影：一条向运动反方向延伸的渐隐细线
+                var trail = document.createElement('div');
+                trail.style.position = 'absolute';
+                trail.style.width = '1.5px';
+                trail.style.height = '14px';
+                trail.style.left = '50%';
+                trail.style.top = '50%';
+                trail.style.background = 'linear-gradient(to bottom, ' + color + ', transparent)';
+                trail.style.transformOrigin = 'top center';
+                trail.style.transform = 'translate(-50%, -100%) rotate(' + (angle * 180 / Math.PI + 90) + 'deg)';
+                trail.style.opacity = '0.55';
+                s.appendChild(trail);
+
+                host.appendChild(s);
+                setTimeout(function () { s.remove(); }, 1300);
+            }
+        }
+
+        function spawnBless(host, text) {
+            if (!text) return;
+            var b = document.createElement('div');
+            b.className = 'bless';
+            b.textContent = text;
+            host.appendChild(b);
+            setTimeout(function () { b.remove(); }, 1600);
+        }
+
+        // 计算点击点相对宿主的坐标（无坐标信息时退回中心）
+        function clickOrigin(ev, host) {
+            var rect = host.getBoundingClientRect();
+            var hasPoint = typeof ev.clientX === 'number' && ev.clientX !== 0;
+            return hasPoint
+                ? { x: ev.clientX - rect.left, y: ev.clientY - rect.top }
+                : { x: rect.width / 2, y: rect.height / 2 };
+        }
+
+        function bindEffect(host, numberSelector, blessText) {
+            if (!host) return;
+            host.addEventListener('click', function (ev) {
+                if (reduceMotion) return;
+                shimmerNumber(numberSelector ? host.querySelector(numberSelector) : null);
+                var origin = clickOrigin(ev, host);
+                spawnRipple(host, origin);
+                spawnSparks(host, origin);
+                if (blessText) spawnBless(host, blessText);
+            });
+        }
+
+        // 四个时间块：天 / 时 / 分 / 秒 各对应一句祝福
+        var blocks = document.querySelectorAll('.time-block');
+        for (var i = 0; i < blocks.length; i++) {
+            bindEffect(blocks[i], '.number', blocks[i].getAttribute('data-bless') || '天天开心。');
+        }
+
+        // 总秒数行也可点（不显示祝福小字，避免与文案冲突）
+        bindEffect($('secondsRow'), '.sec-number', null);
+
+        // 生日卡片点击：迸出对应的倒计时天数
+        function bindBirthdayCard(card, numId) {
+            if (!card) return;
+            card.addEventListener('click', function (ev) {
+                if (reduceMotion) return;
+                shimmerNumber(card.querySelector('.cd-num'));
+                var origin = clickOrigin(ev, card);
+                spawnRipple(card, origin);
+                spawnSparks(card, origin);
+
+                var days = parseInt($(numId).textContent, 10);
+                var pop = document.createElement('div');
+                pop.className = 'bd-pop';
+                pop.textContent = isNaN(days) ? '--' : (days === 0 ? '🎉' : String(days));
+                pop.style.left = origin.x + 'px';
+                pop.style.top = origin.y + 'px';
+                card.appendChild(pop);
+                setTimeout(function () { pop.remove(); }, 1500);
+            });
+        }
+
+        bindBirthdayCard(document.querySelector('.birthday-card.mine'), 'myBdDays');
+        bindBirthdayCard(document.querySelector('.birthday-card.hers'), 'herBdDays');
+
+        // 动画结束后摘掉 class，方便下次点击重新触发
+        document.addEventListener('animationend', function (ev) {
+            if (ev.animationName === 'numQuiver' && ev.target.classList) {
+                ev.target.classList.remove('shimmer');
+            }
+        });
+
+        /* ============================================================
+           9. 启动：先跑不依赖农历库的部分，再异步加载农历库
+           ============================================================ */
+        function boot() {
+            renderStaticTexts();
+            updateTimer();
+            scheduleTick();
+            updateBirthdays();          // 农历库未就绪时内部直接返回
+            scheduleMidnightRefresh();
+
+            // 异步加载农历库：失败也不影响主倒计时
+            if (typeof Lunar !== 'undefined') return;
+            var s = document.createElement('script');
+            s.src = CONFIG.lunarLib;
+            s.async = true;
+            s.onload = updateBirthdays;
+            document.head.appendChild(s);
+        }
+
+        boot();
+    })();
+    </script>
+</body>
+</html>
