@@ -590,8 +590,11 @@
             // 相识时间（月份用 1-12 的常规写法）
             start: { year: 2026, month: 5, day: 12, hour: 18, minute: 0 },
 
-            // 农历换算库（动态加载，不阻塞首屏渲染）
-            lunarLib: 'https://cdn.jsdelivr.net/npm/lunar-javascript@1.7.1/lunar.min.js',
+            // 农历换算库：优先用同目录本地文件（不依赖外网 CDN），失败时回退到备用 CDN
+            lunarLib: [
+                './lunar.min.js',
+                'https://fastly.jsdelivr.net/npm/lunar-javascript@1.7.1/lunar.min.js'
+            ],
 
             // 我（狗贝）：农历生日 腊月初四
             mine: { who: '🎈 狗贝', type: 'lunar', month: 12, day: 4, label: '腊月初四' },
@@ -941,6 +944,33 @@
         /* ============================================================
            9. 启动：先跑不依赖农历库的部分，再异步加载农历库
            ============================================================ */
+        // 农历库加载器：按顺序尝试多个地址，全部失败才提示错误
+        function loadLunarLib() {
+            var urls = CONFIG.lunarLib.slice();
+            var idx = 0;
+
+            function showFail() {
+                if (el.myBdDate) el.myBdDate.textContent = '农历库加载失败，请刷新重试';
+                if (el.herBdDate) el.herBdDate.textContent = '农历库加载失败，请刷新重试';
+            }
+
+            function tryNext() {
+                if (typeof Lunar !== 'undefined') { updateBirthdays(); return; }
+                if (idx >= urls.length) { showFail(); return; }
+                var s = document.createElement('script');
+                s.src = urls[idx++];
+                s.async = true;
+                s.onload = function () {
+                    if (typeof Lunar !== 'undefined') updateBirthdays();
+                    else tryNext();
+                };
+                s.onerror = tryNext;
+                document.head.appendChild(s);
+            }
+
+            tryNext();
+        }
+
         function boot() {
             renderStaticTexts();
             updateTimer();
@@ -949,12 +979,7 @@
             scheduleMidnightRefresh();
 
             // 异步加载农历库：失败也不影响主倒计时
-            if (typeof Lunar !== 'undefined') return;
-            var s = document.createElement('script');
-            s.src = CONFIG.lunarLib;
-            s.async = true;
-            s.onload = updateBirthdays;
-            document.head.appendChild(s);
+            if (typeof Lunar === 'undefined') loadLunarLib();
         }
 
         boot();
